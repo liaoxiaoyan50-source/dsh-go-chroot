@@ -701,7 +701,19 @@ jobs:
       # Without the Flutter build task: it compiles the Dart side for the APK, close to a
       # minute, and the JVM tests read none of it.
       - working-directory: app/android
-        run: gradle --stacktrace :app:testArm64DebugUnitTest -x :app:compileFlutterBuildArm64Debug
+        run: |
+          set -o pipefail
+          # Maven Central occasionally rate-limits shared hosted runner IPs (429); retry those.
+          for attempt in 1 2 3 4; do
+            log="$RUNNER_TEMP/gradle-jvm.log"
+            if gradle --stacktrace :app:testArm64DebugUnitTest -x :app:compileFlutterBuildArm64Debug 2>&1 | tee "$log"; then exit 0; fi
+            if grep -qE '429|Too Many Requests' "$log" && [ "$attempt" -lt 4 ]; then
+              echo "Maven Central rate limit hit; retrying in $((attempt * 20))s"
+              sleep $((attempt * 20))
+              continue
+            fi
+            exit 1
+          done
       - name: Compare simulated phone wait policies
         run: |
           python3 tooling/phone_compare.py app/build/reports/phone-benchmark/core-baseline.tsv app/build/reports/phone-benchmark/core-runtime.tsv --format tsv --output app/build/reports/phone-benchmark/core-wait-comparison.tsv

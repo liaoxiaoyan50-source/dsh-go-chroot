@@ -163,11 +163,22 @@ jobs:
           VERSION_NAME: ${{ inputs.version }}
           DSH_BETA_TOKEN_FILE: ''
         run: |
+          set -o pipefail
           args=(--no-companion)
           if [ -n "$VERSION_NAME" ]; then
             args+=(--build-name "${VERSION_NAME#v}")
           fi
-          bash tooling/build-apk.sh "${args[@]}" -f "$FLAVOR"
+          # Maven Central occasionally rate-limits shared hosted runner IPs (429); retry those.
+          for attempt in 1 2 3 4; do
+            log="$RUNNER_TEMP/build-apk.log"
+            if bash tooling/build-apk.sh "${args[@]}" -f "$FLAVOR" 2>&1 | tee "$log"; then exit 0; fi
+            if grep -qE '429|Too Many Requests' "$log" && [ "$attempt" -lt 4 ]; then
+              echo "Maven Central rate limit hit; retrying in $((attempt * 20))s"
+              sleep $((attempt * 20))
+              continue
+            fi
+            exit 1
+          done
 
       - name: Remove the signing key
         if: always()
