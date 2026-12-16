@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <b>This repository is a fork of <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.0.0</b> that adds an optional kernel chroot launch mode (root only, off by default; upstream iOS / HarmonyOS code is unchanged).
+</p>
+
+<p align="center">
   <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ios/README.md"><img alt="iOS 15+" src="https://img.shields.io/badge/iOS-15%2B-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ohos/README.md"><img alt="HarmonyOS 7+" src="https://img.shields.io/badge/HarmonyOS-7%2B-4B67B4?style=flat-square&labelColor=2B3245"></a>
@@ -308,6 +312,17 @@ Yes. The core code is licensed under [AGPL-3.0](LICENSE), and `sdk/` and `exampl
 
 </details>
 
+## Kernel chroot launch (root, optional)
+
+On top of the three existing local launch modes (compatible PRoot, tawcroot, Direct), this fork adds a fourth **kernel chroot (root)** mode. It is off by default and only applies to rooted devices that grant `su`.
+
+- **Enable:** Diagnostics page → **Developer options** → turn on **Kernel chroot**.
+- **Precedence:** chroot > tawcroot > Direct > PRoot. A failed chroot launch falls back to compatible PRoot without counting as a launch failure or entering safe mode, and the reason is shown on the Diagnostics page.
+- **How it works:** it runs as real root (`su` → `unshare -m --propagation private` → kernel `chroot(2)` plus mounts for procfs, `rbind /dev`, `rbind /sys`, `/sdcard`, `/storage` and `/data/local/tmp`); the guest environment is cleared and only required variables are passed. Stopping kills the root process tree, releases the port and mounts, and hands files owned by root inside the guest back to the app.
+- **Scope:** Android only; iOS and HarmonyOS code is unchanged from upstream.
+
+See [Troubleshooting](docs/guide/en/11-faq.md) for details.
+
 ## Build from source
 
 - **Android** (Linux x86_64; installs JDK 17, Flutter 3.47.7, and Android SDK/NDK for the DSH `0.3.0-rc.2` runtime — see [CONTRIBUTING.en.md](CONTRIBUTING.en.md) for prerequisites):
@@ -323,6 +338,14 @@ Output: `app/build/app/outputs/flutter-apk/app-arm64-release.apk` (uses debug si
 
 - **iOS** (macOS + Xcode): run `tooling/ios/prepare-engine.sh`, then build and sign under `app/` — see [app/ios/README.md](app/ios/README.md).
 - **HarmonyOS**: see [app/ohos/README.md](app/ohos/README.md) and the [first-device guide](docs/design/harmonyos/first-device.md) for ArkTS checks, HAP packaging, and signing.
+
+### Build an APK on GitHub Actions
+
+Without a local Linux x86_64 build host, run **Actions → APK → Run workflow** to build on a GitHub-hosted runner (`arm64` or `x64`). The workflow builds the bundled runtime and `libtawcroot.so` first, then runs `tooling/build-apk.sh --no-companion`; the APK and `SHA256SUMS` are in the run's Artifacts (`apk-<version>-<arch>`).
+
+- The licensed companion pack is not in the repository, so the cloud build omits it (`--no-companion`).
+- Without signing secrets the release APK is debug-signed and cannot replace an official build signed with a different key. Set the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets to sign with your own release key.
+- The workflow only builds and uploads artifacts; it does not create a GitHub Release.
 
 ## Repository layout
 

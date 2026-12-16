@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  <b>本仓库是 <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.0.0 的 fork</b>，新增可选的内核 chroot 启动方式（仅 Root，默认关闭；上游 iOS / HarmonyOS 代码保持原样）。
+</p>
+
+<p align="center">
   <a href="https://github.com/ccch1mneyyy/dsh-go/releases/latest"><img alt="Android 8+" src="https://img.shields.io/badge/Android-8%2B-4B67B4?style=flat-square&logo=android&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ios/README.md"><img alt="iOS 15+" src="https://img.shields.io/badge/iOS-15%2B-4B67B4?style=flat-square&logo=apple&logoColor=white&labelColor=2B3245"></a>
   <a href="app/ohos/README.md"><img alt="HarmonyOS 7+" src="https://img.shields.io/badge/HarmonyOS-7%2B-4B67B4?style=flat-square&labelColor=2B3245"></a>
@@ -308,6 +312,17 @@ DSH Go 是基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harn
 
 </details>
 
+## 内核 chroot 启动（Root，可选）
+
+本 fork 在原有三种本机启动方式（PRoot 兼容启动、tawcroot、直接启动）之外，新增第 4 种**内核 chroot（Root）**，默认关闭，只对已 Root 并授权 `su` 的设备生效。
+
+- **开启方式**：诊断页 → **开发者选项** → 打开**内核 chroot**。
+- **优先级**：chroot > tawcroot > 直接启动 > PRoot；chroot 启动失败会自动回退 PRoot 兼容启动，不算启动失败，也不会进入安全模式，原因会显示在诊断页。
+- **实现**：以真实 root 运行（`su` → `unshare -m --propagation private` → 内核 `chroot(2)` + 挂载 procfs、`rbind /dev`、`rbind /sys` 及 `/sdcard`、`/storage`、`/data/local/tmp` 等），guest 环境变量清空后只传必要变量；停止时会杀掉 root 进程树、释放端口与挂载，并把 guest 内 root 属主的文件交还 App。
+- **范围**：仅 Android；iOS 与 HarmonyOS 代码与上游一致，未作修改。
+
+详细说明见[常见问题](docs/guide/zh/11-faq.md)。
+
 ## 从源码构建
 
 - **Android**（Linux x86_64，默认安装 JDK 17、Flutter 3.47.7 与 Android SDK/NDK，构建 DSH `0.3.0-rc.2` 运行时；环境与依赖细则见 [CONTRIBUTING.md](CONTRIBUTING.md)）：
@@ -323,6 +338,14 @@ bash tooling/build-apk.sh -f arm64 --no-companion
 
 - **iOS**（macOS + Xcode）：先运行 `tooling/ios/prepare-engine.sh`，再在 `app/` 下签名编译，详见 [app/ios/README.md](app/ios/README.md)。
 - **鸿蒙 / HarmonyOS**：ArkTS 检查、HAP 打包与签名流程见 [app/ohos/README.md](app/ohos/README.md) 与[首次上机指南](docs/design/harmonyos/first-device.md)。
+
+### 在 GitHub Actions 上构建 APK
+
+没有本地 Linux x86_64 构建环境时，可在仓库的 **Actions → APK → Run workflow** 手动触发托管 runner 构建（`arm64` 或 `x64`）。工作流会先构建内置 runtime 与 `libtawcroot.so`，再运行 `tooling/build-apk.sh --no-companion`，产物在运行页面的 Artifacts 里（`apk-<版本>-<架构>`，含 `SHA256SUMS`）。
+
+- 仓库没有内置的授权 companion 包，因此云端构建不带它（`--no-companion`）。
+- 未配置签名密钥 secrets 时，release 包使用 debug 签名，不能覆盖签名不同的官方安装包；配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四个 secrets 后会用你自己的发布密钥签名。
+- 该工作流只构建并上传 artifact，不创建 GitHub Release。
 
 ## 目录
 

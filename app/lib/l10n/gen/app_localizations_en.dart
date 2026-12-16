@@ -18864,6 +18864,30 @@ class L10nEn extends L10n {
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override
+  String get phoneChrootEngine => 'Kernel chroot (Root)';
+
+  @override
+  String get phoneChrootHint =>
+      'Needs a rooted device with su granted; applies on next start and takes precedence over tawcroot and Direct launch. Runs as real root (kernel chroot + mounts), falling back to compatible launch if it fails.';
+
+  @override
+  String get phoneChrootFailedHint =>
+      'chroot failed to start, so compatible launch is in use. Stop the engine and re-enable to try again.';
+
+  @override
+  String get phoneChrootUnavailable => 'This device has no su, so chroot is unavailable';
+
+  @override
+  String get phoneChrootLaunchFailed => 'chroot failed to start';
+
+  @override
+  String get phoneChrootUnsupported =>
+      'This start’s settings aren’t supported by chroot yet, compatible launch for now';
+
+  @override
+  String get phoneLaunchChroot => 'Kernel chroot';
+
+  @override
   String get phoneTawcLaunchFailed => 'tawcroot failed to start';
 
   @override

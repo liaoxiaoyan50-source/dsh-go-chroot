@@ -33,16 +33,34 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     // user turns it on again (a new try).
     final fallback = status.directEngineFallbackReason;
     final directFailed = fallback == 'directFailed';
-    // A tawcroot start's fallback is the tawcroot switch's to explain.
+    // A chroot or tawcroot start's fallback is that switch's to explain.
+    final chrootFallback = fallback?.startsWith('chroot') == true;
     final runtimeNeedsCompatible =
         !status.tawcEngineEnabled &&
+        !status.chrootEngineEnabled &&
         fallback != null &&
         fallback != 'safeRecovery' &&
         !directFailed &&
-        !fallback.startsWith('tawcroot');
+        !fallback.startsWith('tawcroot') &&
+        !chrootFallback;
     final tawcFailed = fallback == 'tawcrootFailed';
     final tawcEnabled =
         runtime.loaded && stopped && !_saving && (status.tawcEngineAvailable || status.tawcEngineEnabled);
+    // chroot is root-only; a chroot fallback is the chroot switch's to explain.
+    final chrootFailed = fallback == 'chrootFailed';
+    final chrootEnabled =
+        runtime.loaded && stopped && !_saving && (status.chrootEngineAvailable || status.chrootEngineEnabled);
+    final chrootHint = !status.chrootEngineAvailable
+        ? l10n.phoneChrootUnavailable
+        : chrootFailed && !status.chrootEngineEnabled
+        ? l10n.phoneChrootFailedHint
+        : status.chrootEngineEnabled && fallback != null && fallback != 'safeRecovery'
+        ? l10n.phoneDirectCompatibleHint
+        : !stopped
+        ? l10n.phoneDirectStopFirst
+        : status.inSafeMode
+        ? l10n.phoneDirectSafeHint
+        : l10n.phoneChrootHint;
     final tawcHint = !status.tawcEngineAvailable
         ? l10n.phoneTawcUnavailable
         : tawcFailed && !status.tawcEngineEnabled
@@ -93,8 +111,25 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
           value: status.tawcEngineEnabled,
           onChanged: tawcEnabled ? _changeTawc : null,
         ),
+        SettingsSwitchTile(
+          title: l10n.phoneChrootEngine,
+          subtitle: chrootHint,
+          value: status.chrootEngineEnabled,
+          onChanged: chrootEnabled ? _changeChroot : null,
+        ),
       ],
     );
+  }
+
+  Future<void> _changeChroot(bool value) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(runtimeBridgeProvider).setChrootEngine(value);
+    } catch (_) {
+      if (mounted) showBriefNotice(context, context.l10n.phoneDirectChangeFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _changeTawc(bool value) async {

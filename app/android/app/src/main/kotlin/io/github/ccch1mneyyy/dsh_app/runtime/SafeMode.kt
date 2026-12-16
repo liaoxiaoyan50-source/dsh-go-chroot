@@ -95,6 +95,14 @@ object SafePolicy {
     fun tawcStartExceptionFailed(error: Throwable, tawc: Boolean, launchAttempted: Boolean): Boolean =
         tawc && launchAttempted && !CrashClassifier.isNoSpaceError(error)
 
+    /** A chroot launch that exited before reporting ready falls back to PRoot (no strike). */
+    fun chrootLaunchFailed(failure: RunFailure, chroot: Boolean): Boolean =
+        chroot && failure.kind != FailureKind.NO_SPACE && failure.kind != FailureKind.STARTUP_FAILED
+
+    /** A synchronous exception while preparing chroot falls back to PRoot, unless storage is full. */
+    fun chrootStartExceptionFailed(error: Throwable, chroot: Boolean): Boolean =
+        chroot && !CrashClassifier.isNoSpaceError(error)
+
     const val REASON_MANUAL = "manual"
     const val REASON_AUTO = "auto"
     const val REASON_PROBATION = "probation"

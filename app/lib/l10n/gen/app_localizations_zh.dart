@@ -17970,6 +17970,27 @@ class L10nZh extends L10n {
   String get phoneLaunchTawcroot => 'tawcroot';
 
   @override
+  String get phoneChrootEngine => '内核 chroot（Root）';
+
+  @override
+  String get phoneChrootHint => '需要已 Root 并授权 su，下次启动生效；启用后优先于 tawcroot 和直接启动。以真实 root 运行（内核 chroot + 挂载），失败会自动回退兼容启动。';
+
+  @override
+  String get phoneChrootFailedHint => 'chroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。';
+
+  @override
+  String get phoneChrootUnavailable => '这台设备没有 su，无法使用 chroot';
+
+  @override
+  String get phoneChrootLaunchFailed => 'chroot 未启动成功';
+
+  @override
+  String get phoneChrootUnsupported => '这次的启动参数 chroot 还不支持，暂用兼容启动';
+
+  @override
+  String get phoneLaunchChroot => '内核 chroot';
+
+  @override
   String get phoneTawcLaunchFailed => 'tawcroot 未启动成功';
 
   @override
