@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <b>本仓库是 <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.0.0 的 fork</b>，新增可选的内核 chroot 启动方式（仅 Root，默认关闭；上游 iOS / HarmonyOS 代码保持原样）。
+  <b>本仓库是 <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.1.0 的 fork</b>，新增可选的内核 chroot 启动方式（仅 Root，默认关闭；上游 iOS / HarmonyOS 代码保持原样）。
 </p>
 
 <p align="center">
