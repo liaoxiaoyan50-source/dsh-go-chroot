@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <b>This repository is a fork of <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.1.0</b> that adds an optional kernel chroot launch mode (root only, off by default; upstream iOS / HarmonyOS code is unchanged).
+  <b>This repository is a fork of <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.1.1</b> that adds an optional kernel chroot launch mode (root only, off by default; upstream iOS / HarmonyOS code is unchanged).
 </p>
 
 <p align="center">
