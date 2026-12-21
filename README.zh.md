@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <b>本仓库是 <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.1.1 的 fork</b>，新增可选的内核 chroot 启动方式（仅 Root，默认关闭；上游 iOS / 鸿蒙代码保持原样）。
+  <b>本仓库是 <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.2.0 的 fork</b>，新增可选的内核 chroot 启动方式（仅 Root，默认关闭；上游 iOS / 鸿蒙代码保持原样）。
 </p>
 
 <p align="center">
@@ -145,7 +145,7 @@ bash tooling/build-apk.sh -f arm64 --no-companion
 - **鸿蒙**：见 [app/ohos/README.md](app/ohos/README.md) 和[首次上机指南](docs/design/harmonyos/first-device.md)。
 - **Windows 桌面端**：见 `tooling/build-desktop.ps1` 和 [docs/design/desktop.md](docs/design/desktop.md)。
 
-**在 GitHub Actions 上构建 APK。** 没有本地 Linux x86_64 环境时，可在仓库的 **Actions → APK → Run workflow** 用托管 runner 构建（`arm64` 或 `x64`）：先构建内置 runtime 与 `libtawcroot.so`，再运行 `tooling/build-apk.sh --no-companion`，产物（`apk-<版本>-<架构>`，含 `SHA256SUMS`）在运行页面。未配置签名密钥时用 debug 签名（不能覆盖用其他密钥签名的官方包）；配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四个 secrets 后会用你自己的发布密钥签名。该工作流只构建并上传 artifact，不创建 Release。
+**在 GitHub Actions 上构建 APK。** 没有本地 Linux x86_64 环境时，可在仓库的 **Actions → APK → Run workflow** 用托管 runner 构建（`arm64` 或 `x64`）：先构建内置 runtime、`libtawcroot.so` 与 `libdsh-pty.so`，再运行 `tooling/build-apk.sh --no-companion`，产物（`apk-<版本>-<架构>`，含 `SHA256SUMS`）在运行页面。未配置签名密钥时用 debug 签名（不能覆盖用其他密钥签名的官方包）；配置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` 四个 secrets 后会用你自己的发布密钥签名。该工作流只构建并上传 artifact，不创建 Release。
 
 </details>
 

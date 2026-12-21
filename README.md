@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <b>This repository is a fork of <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.1.1</b>, adding an optional kernel chroot launch mode (Root only, off by default; upstream iOS / HarmonyOS code is left unchanged).
+  <b>This repository is a fork of <a href="https://github.com/ccch1mneyyy/dsh-go">dsh-go</a> 2.2.0</b>, adding an optional kernel chroot launch mode (Root only, off by default; upstream iOS / HarmonyOS code is left unchanged).
 </p>
 
 <p align="center">
@@ -145,7 +145,7 @@ bash tooling/build-apk.sh -f arm64 --no-companion
 - **HarmonyOS**: see [app/ohos/README.md](app/ohos/README.md) and the [first-device guide](docs/design/harmonyos/first-device.md).
 - **Windows Desktop**: see `tooling/build-desktop.ps1` and [docs/design/desktop.md](docs/design/desktop.md).
 
-**Build the APK on GitHub Actions.** Without a local Linux x86_64 machine, run **Actions → APK → Run workflow** on a hosted runner (`arm64` or `x64`). It builds the bundled runtime and `libtawcroot.so`, then runs `tooling/build-apk.sh --no-companion`; the artifact (`apk-<version>-<arch>` with `SHA256SUMS`) is on the run page. Without signing secrets it uses the debug key (cannot replace an official build signed with another key); set `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to sign with your own key. The workflow only builds and uploads an artifact, never a GitHub Release.
+**Build the APK on GitHub Actions.** Without a local Linux x86_64 machine, run **Actions → APK → Run workflow** on a hosted runner (`arm64` or `x64`). It builds the bundled runtime, `libtawcroot.so` and `libdsh-pty.so`, then runs `tooling/build-apk.sh --no-companion`; the artifact (`apk-<version>-<arch>` with `SHA256SUMS`) is on the run page. Without signing secrets it uses the debug key (cannot replace an official build signed with another key); set `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to sign with your own key. The workflow only builds and uploads an artifact, never a GitHub Release.
 
 </details>
 

@@ -14,6 +14,8 @@ import android.os.Looper
 import android.os.SystemClock
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
 import io.github.ccch1mneyyy.dsh_app.phone.DiagnosticsTool
+import io.github.ccch1mneyyy.dsh_app.root.RootAccessGate
+import io.github.ccch1mneyyy.dsh_app.root.RootController
 import org.json.JSONArray
 import org.json.JSONObject
 import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillStore
@@ -373,6 +375,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 finally { closing?.close() }
                 val publishError = runCatching {
                     SafSharePrefs.notifyRootsChanged(app)
+                    RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                     emitStatus()
                 }.exceptionOrNull()
                 main.post { onDone(error ?: publishError) }
@@ -387,6 +390,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         safShare.state.rootMaintenanceReady && maintenanceStopped()
 
     internal fun rootMaintenanceBlocksRuntime(): Boolean = safShare.state.runtimeBlocked
+
+    /** Non-blocking blocker reason for [RootAccessGate]; null allows disk-backed evaluation even while stopped. */
+    internal fun rootGateBlocker(): String? = when {
+        currentModeSafe() -> RootAccessGate.REASON_SAFE_MODE
+        resetting || rootMaintenanceBlocksRuntime() -> RootAccessGate.REASON_RUNTIME_MAINTENANCE
+        else -> null
+    }
 
     private fun maintenanceStopped(): Boolean = process == null && !resetting && phase !in setOf(
         Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING,
@@ -759,6 +769,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 PhoneStorage.syncShortcut(installer.rootfs, storage)
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
                 val phone = PhoneControl.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
+                RootController.get(app).prepareLaunch(installer.rootfs, safe) { log(it, "system") }
                 val searchOverlay = !safe && SessionSearchGuest.writeFiles(installer.rootfs)
                 if (!safe && !searchOverlay) {
                     log("[dsh-app] message search overlay not written; searching matches titles only", "system")
@@ -834,6 +845,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 } ?: run {
                     launchStore?.close()
                     PhoneControl.peek()?.onEngineStopped()
+                    RootController.peek()?.onEngineStopped()
                     return@execute
                 }
                 timeline.spawned()
@@ -875,6 +887,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     if (gen != runGen) return@execute
                     process = null
                     PhoneControl.peek()?.onEngineStopped()
+                    RootController.peek()?.onEngineStopped()
                     val failedProcess = launched
                     if (failedProcess != null &&
                         SafePolicy.chrootStartExceptionFailed(e, failedProcess.chroot) &&
@@ -991,6 +1004,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         serviceRecovery.clear()
         stopGen = runGen
         resetting = true
+        RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
         setPhase(Phase.STOPPING)
         worker.execute {
             try {
@@ -1034,6 +1048,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     resetting = false
                     setPhase(Phase.NOT_INSTALLED)
                 }
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                 main.post { onDone(null) }
             } catch (e: Throwable) {
                 log("[dsh-app] reset failed: ${e.message}", "system")
@@ -1048,6 +1063,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         else -> Phase.NOT_INSTALLED
                     })
                 }
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                 main.post { onDone(e) }
             }
         }
@@ -1118,6 +1134,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         "disabled ${plan.disable}, enabled ${plan.enable}, settings layer ${if (plan.patchChanged) "restored" else "unchanged"}",
                     "system",
                 )
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                 main.post { onDone(plan.toMap(), null) }
             } catch (e: Throwable) {
                 log("[dsh-app] restoring the last good plugin set failed: ${e.message}", "system")
@@ -1152,6 +1169,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 if (disabled.isNotEmpty()) {
                     log("[dsh-app] disabled third-party plugin(s) for recovery: ${disabled.joinToString(", ")}", "system")
                 }
+                RootController.peek()?.onProfileChanged() ?: RootAccessGate.peek()?.refresh()
                 main.post { onDone(disabled, null) }
             } catch (e: Throwable) {
                 log("[dsh-app] disabling third-party plugins failed: ${e.message}", "system")
@@ -1393,6 +1411,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         timeline.ready()?.let { log(it, "system") }
         setPhase(Phase.RUNNING)
         PhoneControl.get(app).onEngineReady()
+        RootController.peek()?.onEngineReady()
         val gen = runGen
         main.postDelayed({
             synchronized(this) {
@@ -1409,6 +1428,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             else if (!expected && stopGen < runGen) source.launchDiagnostics.failed("exit:$code")
             process = null
             PhoneControl.peek()?.onEngineStopped()
+            RootController.peek()?.onEngineStopped()
             baseUrl = null
             token = null
             healthyAt = null
@@ -1585,6 +1605,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
         /** Current phase without instantiating the controller (null when never created yet). */
         fun peekPhase(): Phase? = instance?.phase
+
+        /** Existing controller without instantiating it (null before initialization). */
+        fun peek(): RuntimeController? = instance
 
         /** Constructs the controller and completes its initial disk/manifest probe off the main thread. */
         internal fun withReady(context: Context, onReady: (RuntimeController) -> Unit) {
